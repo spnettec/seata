@@ -29,8 +29,8 @@ import org.apache.seata.spring.boot.autoconfigure.properties.client.ServicePrope
 import org.apache.seata.spring.boot.autoconfigure.properties.client.TmProperties;
 import org.apache.seata.spring.boot.autoconfigure.properties.client.UndoCompressProperties;
 import org.apache.seata.spring.boot.autoconfigure.properties.client.UndoProperties;
+import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
-import org.springframework.boot.env.EnvironmentPostProcessor;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 

@@ -19,8 +19,8 @@ package org.apache.seata.common.json.impl;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONReader;
 import com.alibaba.fastjson2.JSONWriter;
+import com.alibaba.fastjson2.reader.ObjectReaderProvider;
 import org.apache.seata.common.exception.JsonParseException;
-import org.apache.seata.common.json.JsonAllowlistManager;
 import org.apache.seata.common.json.JsonSerializer;
 import org.apache.seata.common.loader.LoadLevel;
 
@@ -52,12 +52,10 @@ public class FastjsonJsonSerializer implements JsonSerializer {
     private static final JSONReader.Feature[] READER_FEATURES =
             new JSONReader.Feature[] {JSONReader.Feature.FieldBased};
 
-    // 使用 Handler 替代全局开关，这是 Fastjson2 推荐的安全做法
-    private static final JSONReader.AutoTypeBeforeHandler ALLOWLIST_HANDLER = (typeName, expectClass, features) -> {
-        // 如果 checkClass 抛出异常，会被下方的 catch 捕获
-        JsonAllowlistManager.getInstance().checkClass(typeName);
-        return null; // 返回 null 表示允许加载该类，但由 Fastjson2 默认逻辑解析
-    };
+    private static final JSONReader.AutoTypeBeforeHandler ALLOWLIST_HANDLER =
+            new Fastjson2JsonSerializer.AllowlistAutoTypeHandler("org.apache.seata.", "io.seata.");
+
+    private static final ObjectReaderProvider SAFE_READER_PROVIDER = new ObjectReaderProvider();
 
     public static final String NAME = "fastjson";
 
@@ -76,7 +74,7 @@ public class FastjsonJsonSerializer implements JsonSerializer {
             return null;
         }
         try {
-            return JSON.parseObject(text, clazz);
+            return JSON.parseObject(text, clazz, safeReadContext(true));
         } catch (Exception e) {
             throw new JsonParseException("FastJSON deserialize error", e);
         }
@@ -134,7 +132,7 @@ public class FastjsonJsonSerializer implements JsonSerializer {
             }
 
             if (ignoreAutoType) {
-                return JSON.parseObject(text, type, READER_FEATURES);
+                return JSON.parseObject(text, type, safeReadContext(false));
             } else {
                 return JSON.parseObject(text, type, ALLOWLIST_HANDLER, READER_FEATURES);
             }
@@ -144,6 +142,14 @@ public class FastjsonJsonSerializer implements JsonSerializer {
             rethrowIfSecurityException(e);
             throw new JsonParseException("FastJSON deserialize error", e);
         }
+    }
+
+    private static JSONReader.Context safeReadContext(boolean rejectTypeMetadata) {
+        return new JSONReader.Context(
+                SAFE_READER_PROVIDER,
+                rejectTypeMetadata
+                        ? JSONReader.Feature.ErrorOnNotSupportAutoType.mask
+                        : JSONReader.Feature.FieldBased.mask);
     }
 
     private static void rethrowIfSecurityException(Throwable e) {

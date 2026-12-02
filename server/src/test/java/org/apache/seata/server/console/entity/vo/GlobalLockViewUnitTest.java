@@ -16,10 +16,10 @@
  */
 package org.apache.seata.server.console.entity.vo;
 
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 import org.apache.seata.core.constants.ServerTableColumnsName;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.sql.*;
 

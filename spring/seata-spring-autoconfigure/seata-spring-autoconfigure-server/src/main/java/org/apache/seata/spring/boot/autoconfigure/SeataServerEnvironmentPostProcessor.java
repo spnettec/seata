@@ -36,8 +36,8 @@ import org.apache.seata.spring.boot.autoconfigure.properties.server.store.StoreP
 import org.apache.seata.spring.boot.autoconfigure.properties.server.store.StoreProperties.Lock;
 import org.apache.seata.spring.boot.autoconfigure.properties.server.store.StoreProperties.Session;
 import org.apache.seata.spring.boot.autoconfigure.properties.server.store.StoreRedisProperties;
+import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
-import org.springframework.boot.env.EnvironmentPostProcessor;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 

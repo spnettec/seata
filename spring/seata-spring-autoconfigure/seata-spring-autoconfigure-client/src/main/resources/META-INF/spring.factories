@@ -19,5 +19,5 @@ org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
 org.apache.seata.spring.boot.autoconfigure.SeataSpringFenceAutoConfiguration
 
 # Environment Post Processors
-org.springframework.boot.env.EnvironmentPostProcessor=\
+org.springframework.boot.EnvironmentPostProcessor=\
 org.apache.seata.spring.boot.autoconfigure.SeataClientEnvironmentPostProcessor

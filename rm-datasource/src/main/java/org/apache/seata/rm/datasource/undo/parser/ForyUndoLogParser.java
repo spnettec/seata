@@ -17,10 +17,8 @@
 package org.apache.seata.rm.datasource.undo.parser;
 
 import org.apache.fory.Fory;
-import org.apache.fory.ThreadLocalFory;
 import org.apache.fory.ThreadSafeFory;
 import org.apache.fory.config.CompatibleMode;
-import org.apache.fory.config.Language;
 import org.apache.seata.common.executor.Initialize;
 import org.apache.seata.common.loader.LoadLevel;
 import org.apache.seata.rm.datasource.undo.BranchUndoLog;
@@ -30,18 +28,12 @@ import org.apache.seata.rm.datasource.undo.UndoLogParser;
 public class ForyUndoLogParser implements UndoLogParser, Initialize {
     public static final String NAME = "fory";
 
-    private static final ThreadSafeFory FORY = new ThreadLocalFory(classLoader -> Fory.builder()
-            .withLanguage(Language.JAVA)
-            // In JAVA mode, classes cannot be registered by tag, and the different registration order between the
-            // server and the client will cause deserialization failure
-            // In XLANG cross-language mode has problems with Java class serialization, such as enum classes
-            // [https://github.com/apache/fory/issues/1644].
+    private static final ThreadSafeFory FORY = Fory.builder()
+            .withXlang(false)
             .requireClassRegistration(false)
-            // enable reference tracking for shared/circular reference.
             .withRefTracking(true)
-            .withClassLoader(classLoader)
             .withCompatibleMode(CompatibleMode.COMPATIBLE)
-            .build());
+            .buildThreadLocalFory();
 
     @Override
     public void init() {}
@@ -58,11 +50,11 @@ public class ForyUndoLogParser implements UndoLogParser, Initialize {
 
     @Override
     public byte[] encode(BranchUndoLog branchUndoLog) {
-        return FORY.serializeJavaObject(branchUndoLog);
+        return FORY.serialize(branchUndoLog);
     }
 
     @Override
     public BranchUndoLog decode(byte[] bytes) {
-        return FORY.deserializeJavaObject(bytes, BranchUndoLog.class);
+        return FORY.deserialize(bytes, BranchUndoLog.class);
     }
 }

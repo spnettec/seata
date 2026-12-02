@@ -156,7 +156,7 @@ public class Fastjson2JsonSerializer implements JsonSerializer {
      * Built-in basic types are included via includeBasic=true, seata prefixes are passed
      * to the constructor. User-defined allowlist entries are checked via JsonAllowlistManager fallback.
      */
-    private static class AllowlistAutoTypeHandler extends ContextAutoTypeBeforeHandler {
+    static class AllowlistAutoTypeHandler extends ContextAutoTypeBeforeHandler {
 
         AllowlistAutoTypeHandler(String... acceptNames) {
             super(true, acceptNames);

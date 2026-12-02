@@ -63,7 +63,8 @@ public class SeataMQProducer extends TransactionMQProducer {
     }
 
     SeataMQProducer(final String namespace, final String producerGroup, RPCHook rpcHook) {
-        super(namespace, producerGroup, rpcHook);
+        super(producerGroup, rpcHook);
+        setNamespace(namespace);
         this.transactionListener = new TransactionListener() {
             @Override
             public LocalTransactionState executeLocalTransaction(Message msg, Object arg) {

@@ -40,8 +40,8 @@ import org.apache.seata.spring.boot.autoconfigure.properties.registry.RegistryRa
 import org.apache.seata.spring.boot.autoconfigure.properties.registry.RegistryRedisProperties;
 import org.apache.seata.spring.boot.autoconfigure.properties.registry.RegistrySofaProperties;
 import org.apache.seata.spring.boot.autoconfigure.properties.registry.RegistryZooKeeperProperties;
+import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
-import org.springframework.boot.env.EnvironmentPostProcessor;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 

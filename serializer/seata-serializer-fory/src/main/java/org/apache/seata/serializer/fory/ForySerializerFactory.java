@@ -17,35 +17,21 @@
 package org.apache.seata.serializer.fory;
 
 import org.apache.fory.Fory;
-import org.apache.fory.ThreadLocalFory;
 import org.apache.fory.ThreadSafeFory;
 import org.apache.fory.config.CompatibleMode;
-import org.apache.fory.config.Language;
 import org.apache.seata.core.serializer.SerializerSecurityRegistry;
 
 public class ForySerializerFactory {
     private static final ForySerializerFactory FACTORY = new ForySerializerFactory();
 
-    private static final ThreadSafeFory FORY = new ThreadLocalFory(classLoader -> {
-        Fory f = Fory.builder()
-                .withLanguage(Language.JAVA)
-                // In JAVA mode, classes cannot be registered by tag, and the different registration order between the
-                // server and the client will cause deserialization failure
-                // In XLANG cross-language mode has problems with Java class serialization, such as enum classes
-                // [https://github.com/apache/fory/issues/1644].
-                .requireClassRegistration(false)
-                // enable reference tracking for shared/circular reference.
-                .withRefTracking(true)
-                .withClassLoader(classLoader)
-                .withCompatibleMode(CompatibleMode.COMPATIBLE)
-                .build();
-
-        // register allow class
-        f.getClassResolver()
-                .setClassChecker((classResolver, className) ->
-                        SerializerSecurityRegistry.getAllowClassPattern().contains(className));
-        return f;
-    });
+    private static final ThreadSafeFory FORY = Fory.builder()
+            .withXlang(false)
+            .requireClassRegistration(false)
+            .withRefTracking(true)
+            .withCompatibleMode(CompatibleMode.COMPATIBLE)
+            .withTypeChecker((resolver, className) ->
+                    SerializerSecurityRegistry.getAllowClassPattern().contains(className))
+            .buildThreadLocalFory();
 
     public static ForySerializerFactory getInstance() {
         return FACTORY;
