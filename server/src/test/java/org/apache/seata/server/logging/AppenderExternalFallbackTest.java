@@ -24,6 +24,7 @@ import ch.qos.logback.core.Appender;
 import ch.qos.logback.core.ConsoleAppender;
 import ch.qos.logback.core.status.Status;
 import org.apache.seata.server.BaseSpringBootTest;
+import org.apache.seata.server.Server;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
@@ -35,6 +36,7 @@ import org.springframework.test.context.TestPropertySource;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -57,15 +59,21 @@ import java.util.stream.Stream;
             "logging.extend.logstash-appender.enabled=true",
             "logging.extend.kafka-appender.enabled=true",
             "logging.extend.metric-appender.enabled=true",
+            "logging.config=${seata.test.production.logging}",
+            "logging.file.path=${seata.test.external.conf.dir}logs",
             "spring.config.additional-location=${seata.test.external.conf.dir}"
         })
 public class AppenderExternalFallbackTest extends BaseSpringBootTest {
 
     private static final String EXTERNAL_CONF_DIR_PROPERTY = "seata.test.external.conf.dir";
 
+    private static final String PRODUCTION_LOGGING_PROPERTY = "seata.test.production.logging";
+
     private static final String CONSOLE_PROBE = "EXTERNAL_CONSOLE_PROBE";
 
     private static final String ORIGINAL_EXTERNAL_CONF_DIR = System.getProperty(EXTERNAL_CONF_DIR_PROPERTY);
+
+    private static final String ORIGINAL_PRODUCTION_LOGGING = System.getProperty(PRODUCTION_LOGGING_PROPERTY);
 
     private static final Path EXTERNAL_CONF_DIR = createPartialExternalConfDir();
 
@@ -78,6 +86,14 @@ public class AppenderExternalFallbackTest extends BaseSpringBootTest {
             System.setProperty(
                     EXTERNAL_CONF_DIR_PROPERTY,
                     confDir.toAbsolutePath().toString().replace('\\', '/') + "/");
+            URI mainClasses = URI.create(Server.class
+                    .getProtectionDomain()
+                    .getCodeSource()
+                    .getLocation()
+                    .toExternalForm());
+            System.setProperty(
+                    PRODUCTION_LOGGING_PROPERTY,
+                    mainClasses.resolve("logback-spring.xml").toString());
             LoggingSystem.get(AppenderExternalFallbackTest.class.getClassLoader())
                     .cleanUp();
             return confDir;
@@ -128,6 +144,11 @@ public class AppenderExternalFallbackTest extends BaseSpringBootTest {
             System.clearProperty(EXTERNAL_CONF_DIR_PROPERTY);
         } else {
             System.setProperty(EXTERNAL_CONF_DIR_PROPERTY, ORIGINAL_EXTERNAL_CONF_DIR);
+        }
+        if (ORIGINAL_PRODUCTION_LOGGING == null) {
+            System.clearProperty(PRODUCTION_LOGGING_PROPERTY);
+        } else {
+            System.setProperty(PRODUCTION_LOGGING_PROPERTY, ORIGINAL_PRODUCTION_LOGGING);
         }
         deleteRecursively(EXTERNAL_CONF_DIR);
         LoggingSystem.get(AppenderExternalFallbackTest.class.getClassLoader()).cleanUp();

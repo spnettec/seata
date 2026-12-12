@@ -68,6 +68,8 @@ public class DataSourceProxyXATest {
         Mockito.when(metaData.getURL()).thenReturn("jdbc:mysql:xxx");
         Mockito.when(connection.getMetaData()).thenReturn(metaData);
         Mockito.when(driver.connect(any(), any())).thenReturn(connection);
+        Mockito.when(connection.isWrapperFor(Connection.class)).thenReturn(true);
+        Mockito.when(connection.unwrap(Connection.class)).thenReturn(connection);
 
         JdbcPropertySet propertySet = Mockito.mock(JdbcPropertySet.class);
         @SuppressWarnings("unchecked")

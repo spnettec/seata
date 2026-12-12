@@ -552,6 +552,7 @@
                         <exclude>**/cluster/raft/RaftServerTest.java</exclude>
                         <exclude>**/cluster/manager/ClusterWatcherManagerTest.java</exclude>
                         <exclude>**/storage/file/store/FileStoreFailureUnitTest.java</exclude>
+                        <exclude>**/logging/AppenderExternalFallbackTest.java</exclude>
                     </excludes>
                 </configuration>
                 <executions>
@@ -582,6 +583,7 @@
                             <includes>
                                 <include>**/cluster/manager/ClusterWatcherManagerTest.java</include>
                                 <include>**/storage/file/store/FileStoreFailureUnitTest.java</include>
+                                <include>**/logging/AppenderExternalFallbackTest.java</include>
                             </includes>
                         </configuration>
                     </execution>

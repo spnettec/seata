@@ -23,12 +23,14 @@ import com.mysql.cj.conf.RuntimeProperty;
 import com.mysql.cj.jdbc.JdbcConnection;
 import com.mysql.cj.jdbc.JdbcPropertySet;
 import com.mysql.cj.jdbc.MysqlXAConnection;
+import com.mysql.cj.jdbc.SuspendableXAConnection;
 import com.mysql.cj.log.Log;
 import com.oscar.xa.Jdbc3XAConnection;
 import org.apache.seata.core.constants.DBType;
 import org.apache.seata.core.context.RootContext;
 import org.apache.seata.rm.datasource.combine.CombineConnectionHolder;
 import org.apache.seata.rm.datasource.mock.MockDataSource;
+import org.apache.seata.rm.datasource.util.XAUtils;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -84,6 +86,26 @@ public class DataSourceProxyXATest {
     }
 
     @Test
+    public void testGetPinnedMySqlXaConnection() throws SQLException {
+        JdbcConnection connection = mock(JdbcConnection.class);
+        JdbcPropertySet propertySet = mock(JdbcPropertySet.class);
+        Session session = mock(Session.class);
+        @SuppressWarnings("unchecked")
+        RuntimeProperty<Boolean> pinProperty = mock(RuntimeProperty.class);
+        when(connection.getPropertySet()).thenReturn(propertySet);
+        when(connection.getSession()).thenReturn(session);
+        when(propertySet.getBooleanProperty("pinGlobalTxToPhysicalConnection")).thenReturn(pinProperty);
+        when(pinProperty.getValue()).thenReturn(true);
+
+        XAConnection xaConnection = XAUtils.createXAConnection(connection, new com.mysql.cj.jdbc.Driver(), "mysql");
+        try {
+            Assertions.assertInstanceOf(SuspendableXAConnection.class, xaConnection);
+        } finally {
+            xaConnection.close();
+        }
+    }
+
+    @Test
     public void testGetMariaXaConnection() throws SQLException, ClassNotFoundException {
         XAConnection xaConnection =
                 testGetXaConnection(MariaXaConnection.class, "jdbc:mariadb:xxx", "org.mariadb.jdbc.MariaDbConnection");
@@ -122,6 +144,8 @@ public class DataSourceProxyXATest {
         Class clazz = Class.forName(connectionClassName);
         Connection connection = (Connection) (mock(clazz));
         Mockito.when(connection.getAutoCommit()).thenReturn(true);
+        Mockito.when(connection.isWrapperFor(Connection.class)).thenReturn(true);
+        Mockito.when(connection.unwrap(Connection.class)).thenReturn(connection);
         DatabaseMetaData metaData = mock(DatabaseMetaData.class);
         Mockito.when(metaData.getURL()).thenReturn(mockJdbcUrl);
         Mockito.when(connection.getMetaData()).thenReturn(metaData);

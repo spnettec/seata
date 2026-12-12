@@ -27,6 +27,7 @@ import org.slf4j.LoggerFactory;
 import javax.sql.XAConnection;
 import javax.transaction.xa.XAException;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 import java.sql.Connection;
 import java.sql.Driver;
 import java.sql.SQLException;
@@ -53,7 +54,9 @@ public class XAUtils {
     public static XAConnection createXAConnection(Connection physicalConn, Driver driver, String dbType)
             throws SQLException {
         if (JdbcConstants.MYSQL.equals(dbType)) {
-            return MySqlUtils.createXAConnection(driver, physicalConn);
+            return driver.getMajorVersion() > 8
+                    ? createModernMySqlXAConnection(physicalConn)
+                    : MySqlUtils.createXAConnection(driver, physicalConn);
         } else {
             try {
                 switch (dbType) {
@@ -88,6 +91,37 @@ public class XAUtils {
             } catch (Exception xae) {
                 throw new SQLException("create xaConnection error", xae);
             }
+        }
+    }
+
+    private static XAConnection createModernMySqlXAConnection(Connection physicalConn) throws SQLException {
+        // Druid 1.2.28 dispatches on driver majors 5, 6 and 8. Newer Connector/J retains the CJ XA API.
+        ClassLoader loader = physicalConn.getClass().getClassLoader();
+        try {
+            Class<?> connectionType = Class.forName("com.mysql.cj.jdbc.JdbcConnection", true, loader);
+            Class<?> propertySetType = Class.forName("com.mysql.cj.conf.PropertySet", true, loader);
+            Class<?> runtimePropertyType = Class.forName("com.mysql.cj.conf.RuntimeProperty", true, loader);
+            Object propertySet = connectionType.getMethod("getPropertySet").invoke(physicalConn);
+            Object pinProperty = propertySetType
+                    .getMethod("getBooleanProperty", String.class)
+                    .invoke(propertySet, "pinGlobalTxToPhysicalConnection");
+            boolean pin = Boolean.TRUE.equals(
+                    runtimePropertyType.getMethod("getValue").invoke(pinProperty));
+            if (pin) {
+                return (XAConnection) Class.forName("com.mysql.cj.jdbc.SuspendableXAConnection", true, loader)
+                        .getConstructor(connectionType)
+                        .newInstance(physicalConn);
+            }
+            return (XAConnection) Class.forName("com.mysql.cj.jdbc.MysqlXAConnection", true, loader)
+                    .getConstructor(connectionType, boolean.class)
+                    .newInstance(physicalConn, false);
+        } catch (InvocationTargetException e) {
+            if (e.getCause() instanceof SQLException) {
+                throw (SQLException) e.getCause();
+            }
+            throw new SQLException("Cannot create MySQL Connector/J XA connection", e.getCause());
+        } catch (ReflectiveOperationException | IllegalArgumentException e) {
+            throw new SQLException("Cannot create MySQL Connector/J XA connection", e);
         }
     }
 
