@@ -163,13 +163,31 @@ jobs:
           mvn ${CI_MAVEN_SETTINGS:+-s "$CI_MAVEN_SETTINGS"} -T 4C -e -B clean compile checkstyle:check -Dcheckstyle.skip=false -Dcheckstyle.includes=$CHECKSTYLE_INCLUDES
       # step 6.2
       - name: "Test with Maven and Java${{ matrix.java }}"
+        timeout-minutes: 45
         env:
           CI_MAVEN_SETTINGS: ${{ steps.dependency-source.outputs.settings }}
           SERVICE_TESTS: ${{ matrix.service_tests == true }}
           LICENSE_SKIP: ${{ matrix.license_check != true }}
         run: |
+          # Capture stuck Surefire forks before the hard timeout. A FIFO wakes the watchdog
+          # on both success and failure without leaving a sleeping child process behind.
+          watchdog_dir=$(mktemp -d)
+          watchdog_fifo="$watchdog_dir/done"
+          mkfifo "$watchdog_fifo"
+          exec 9<>"$watchdog_fifo"
+          (
+            if ! read -r -t 1200 -u 9; then
+              echo "::group::Java thread dumps after 20 minutes"
+              jcmd -l | awk '$2 ~ /surefirebooter|classworlds.launcher.Launcher/ {print $1}' | while read -r pid; do
+                timeout 20s jcmd "$pid" Thread.print -l || true
+              done
+              echo "::endgroup::"
+            fi
+          ) &
+          watchdog=$!
+          trap 'printf "\n" >&9; wait "$watchdog" 2>/dev/null || true; exec 9>&-; rm -f "$watchdog_fifo"; rmdir "$watchdog_dir"' EXIT
           ./mvnw ${CI_MAVEN_SETTINGS:+-s "$CI_MAVEN_SETTINGS"} -T 4C clean prepare-package \
-                 -Dlicense.skip="$LICENSE_SKIP" \
+                 -Dlicense.skip="$LICENSE_SKIP" -Dsurefire.timeout=1200 \
                  -DredisCaseEnabled="$SERVICE_TESTS" -DnacosCaseEnabled="$SERVICE_TESTS" \
                  -e -B -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn
       - name: "Validate and index coverage reports"
